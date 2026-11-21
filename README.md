@@ -4,7 +4,7 @@
 
 ### **Spatial WebAR Dimensional Portal & Real-World 3D Excursion Engine**
 
-[![Live Demo](https://img.shields.io/badge/Live_WebAR_Experience-ar--portal--demo.netlify.app-00e5ff?style=for-the-badge&logo=netlify&logoColor=black)](https://ar-portal-demo.netlify.app/)
+[![Live Demo](https://img.shields.io/badge/Live_WebAR_Experience-roymootsana.art%2Far--portal-00e5ff?style=for-the-badge&logo=netlify&logoColor=black)](https://roymootsana.art/ar-portal/)
 [![Hiro Marker](https://img.shields.io/badge/Fiducial_Target-Hiro_AR_Marker-10b981?style=for-the-badge)](./assets/hiro-marker.jpg)
 [![A-Frame](https://img.shields.io/badge/A--Frame-1.5.0-ef2d5e?style=for-the-badge)](https://aframe.io/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL_Depth_Mask-ffffff?style=for-the-badge&logo=threedotjs&logoColor=black)](https://threejs.org/)
@@ -55,7 +55,7 @@ Key capabilities engineered into this codebase:
    - 🔗 **[Open Local High-Contrast Hiro Marker (`./assets/hiro-marker.jpg`)](./assets/hiro-marker.jpg)**
    - 🔗 **[Open Official AR.js Hiro Marker (External Link)](https://raw.githack.com/AR-js-org/AR.js/master/data/images/HIRO.jpg)**
 2. **Launch the WebAR App** on your smartphone:
-   - 🌐 **[https://ar-portal-demo.netlify.app/](https://ar-portal-demo.netlify.app/)**
+   - 🌐 **[https://roymootsana.art/ar-portal/](https://roymootsana.art/ar-portal/)**
 3. **Grant Camera Permissions** when prompted and aim your camera at the Hiro marker.
 4. **Interact**:
    - Move your phone side-to-side to experience true 6DoF motion parallax inside the portal corridor.
@@ -64,7 +64,7 @@ Key capabilities engineered into this codebase:
 
 ### Option B — Instant 3D Simulated Mode (No Physical Marker Required)
 
-1. Open **[https://ar-portal-demo.netlify.app/](https://ar-portal-demo.netlify.app/)** on any phone, tablet, or desktop browser.
+1. Open **[https://roymootsana.art/ar-portal/](https://roymootsana.art/ar-portal/)** on any phone, tablet, or desktop browser.
 2. Tap **`3D Sim Mode`** in the top-right HUD bar.
 3. The portal locks directly into your 3D viewport (`z = -2.15m`)—drag anywhere on screen to orbit the doorway and watch the 3D Cube breach in and out of the depth-masked portal frame in real time.
 
