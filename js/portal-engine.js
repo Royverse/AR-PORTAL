@@ -654,10 +654,13 @@ window.selectPortalWorld = function (index, playSound = true) {
       `color: ${world.frameColor}; emissive: ${world.frameEmissive}; emissiveIntensity: 0.6; metalness: 0.9; roughness: 0.15`
     );
   });
+  // The corners use the flat shader, which has no emissive properties: passing
+  // them to setAttribute makes A-Frame throw (reading 'schemaChange' of
+  // undefined) and the rest of this function never runs.
   document.querySelectorAll('.portal-corner').forEach((corner) => {
     corner.setAttribute(
       'material',
-      `color: ${world.frameColor}; emissive: ${world.frameColor}; emissiveIntensity: 0.95; shader: flat; transparent: true; opacity: 0.65`
+      `color: ${world.frameColor}; shader: flat; transparent: true; opacity: 0.65`
     );
   });
 
