@@ -31,22 +31,22 @@
         <span id="tracking-text">Searching</span>
       </div>
 
-      <button id="btn-sim-mode" class="action-btn" onclick="window.toggleSimulationMode()" title="Toggle 3D Simulation Mode">
+      <button id="btn-sim-mode" class="action-btn" onclick="window.toggleSimulationMode()" title="View the portal in 3D, without a camera">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
           <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
           <line x1="12" y1="22.08" x2="12" y2="12"/>
         </svg>
-        <span>Sim</span>
+        <span>3D view</span>
       </button>
 
-      <button id="btn-marker-modal" class="action-btn" onclick="window.toggleMarkerModal(true)" title="View Hiro AR Target">
+      <button id="btn-marker-modal" class="action-btn" onclick="window.toggleMarkerModal(true)" title="Show the Hiro marker">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="12" cy="12" r="10"/>
           <circle cx="12" cy="12" r="6"/>
           <circle cx="12" cy="12" r="2"/>
         </svg>
-        <span>Target</span>
+        <span>Marker</span>
       </button>
 
       <button id="btn-help-modal" class="action-btn" onclick="window.toggleHelpModal(true)" title="Quick Help &amp; Spatial Controls">
@@ -55,12 +55,22 @@
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
           <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
+        <span>Help</span>
       </button>
     </div>
   </header>
 
   <!-- Bottom Floating Spatial Dock -->
   <nav id="hud-bottom" aria-label="Portal Controls">
+    <!-- Shown after a few seconds without a marker, or when there is no camera (js/portal-engine.js) -->
+    <div id="ar-hint" class="ar-hint" role="status" hidden>
+      <p id="ar-hint-text"></p>
+      <div id="ar-hint-actions" class="modal-actions">
+        <button class="btn-secondary" onclick="window.toggleMarkerModal(true)">Show marker</button>
+        <button class="btn-primary" onclick="window.setSimulationMode(true)">View in 3D</button>
+      </div>
+    </div>
+
     <div id="telemetry-chip" class="telemetry-chip">
       <span class="telemetry-dot"></span>
       <span id="cube-telemetry">Portal (-1.8m)</span>
@@ -114,15 +124,16 @@
   <div id="marker-modal" class="modal-backdrop" onclick="if(event.target === this) window.toggleMarkerModal(false)">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3 class="modal-title">Hiro AR Target</h3>
+        <h3 class="modal-title">Hiro marker</h3>
         <button class="modal-close-btn" onclick="window.toggleMarkerModal(false)" aria-label="Close modal">&times;</button>
       </div>
-      <p class="modal-description">Point your camera at this target to anchor the 3D portal in space, or switch to <strong>Sim Mode</strong> for instant preview.</p>
+      <p class="modal-description">The portal stands on this marker. Print it or open it on another screen, then point your camera at it. Without one, use <strong>View in 3D</strong>.</p>
       <div class="hiro-preview">
         <img src="./assets/hiro-marker.jpg" alt="Hiro AR Marker Target">
       </div>
       <div class="modal-actions">
         <a href="./assets/hiro-marker.jpg" target="_blank" class="btn-secondary" download="hiro-marker.jpg">Download</a>
+        <button class="btn-secondary" onclick="window.toggleMarkerModal(false); window.setSimulationMode(true)">View in 3D</button>
         <button class="btn-primary" onclick="window.toggleMarkerModal(false)">Done</button>
       </div>
     </div>
@@ -142,7 +153,7 @@
         </li>
         <li class="guide-item">
           <span class="guide-badge">2</span>
-          <span><strong>Drag on screen:</strong> Swipe with one finger to orbit 360° around the portal in both AR and Sim mode. Double-tap to reset view.</span>
+          <span><strong>Drag on screen:</strong> Swipe with one finger to orbit 360° around the portal with the camera or in the 3D view. Double-tap to reset view.</span>
         </li>
         <li class="guide-item">
           <span class="guide-badge">3</span>
