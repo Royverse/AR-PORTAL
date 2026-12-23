@@ -594,10 +594,11 @@ function updateTrackingBadge(state, isInside, isSim) {
   const text = document.getElementById('tracking-text');
   if (!pill || !text) return;
 
+  CameraHint.update(isSim ? 'sim' : state);
   pill.classList.remove('locked', 'inside', 'tracking', 'sim');
   if (isSim || state === 'sim') {
     pill.classList.add('sim');
-    text.textContent = isInside ? 'Sim 360°' : 'Sim Active';
+    text.textContent = isInside ? 'Inside 360°' : '3D view';
   } else if (state === 'searching') {
     text.textContent = 'Searching';
   } else if (isInside) {
@@ -708,8 +709,64 @@ window.setCubeExcursionMode = function (mode) {
   PortalAudio.playThresholdCross(mode === 'out');
 };
 
+// What to do when there is nothing to track: after a few seconds without a marker, offer the marker and
+// the 3D view; with no camera at all (none, or refused), go straight to the 3D view and say so.
+const CameraHint = {
+  SEARCH_MS: 6000,
+  noCamera: false,
+  timer: null,
+
+  show(message, withActions) {
+    const hint = document.getElementById('ar-hint');
+    if (!hint) return;
+    document.getElementById('ar-hint-text').textContent = message;
+    document.getElementById('ar-hint-actions').hidden = !withActions;
+    hint.hidden = false;
+  },
+
+  hide() {
+    const hint = document.getElementById('ar-hint');
+    if (hint) hint.hidden = true;
+  },
+
+  update(state) {
+    if (this.noCamera) return;
+    clearTimeout(this.timer);
+    this.hide();
+    if (state === 'searching') {
+      this.timer = setTimeout(
+        () => this.show('Point your camera at a printed or on-screen Hiro marker.', true),
+        this.SEARCH_MS
+      );
+    }
+  },
+
+  onNoCamera() {
+    this.noCamera = true;
+    const start = () => {
+      window.setSimulationMode(true);
+      this.explainNoCamera();
+    };
+    const sceneEl = document.querySelector('a-scene');
+    if (sceneEl && !sceneEl.hasLoaded) sceneEl.addEventListener('loaded', start, { once: true });
+    else start();
+  },
+
+  explainNoCamera() {
+    clearTimeout(this.timer);
+    this.show('No camera available, so this is the 3D view. Drag to look around.', false);
+    this.timer = setTimeout(() => this.hide(), 8000);
+  }
+};
+window.addEventListener('camera-error', () => CameraHint.onNoCamera());
+
 // Toggle Simulated AR Mode (allows experiencing the Portal & In-Out Cube without a physical Hiro marker)
 window.setSimulationMode = function (enable) {
+  // There is nothing to go back to without a camera
+  if (!enable && CameraHint.noCamera) {
+    CameraHint.explainNoCamera();
+    return;
+  }
   window.isSimulationMode = enable;
   const stabilizedAnchor = document.querySelector('#stabilized-portal-anchor');
   const simAnchor = document.querySelector('#sim-portal-anchor');
@@ -783,6 +840,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       sceneEl.setAttribute('portal-visibility', '');
       window.selectPortalWorld(0, false);
+      if (!window.isSimulationMode) updateTrackingBadge('searching', false, false);
     });
   }
 
@@ -871,7 +929,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  window.addEventListener('pointerup', () => {
-    isDragging = false;
-  });
+  ['pointerup', 'pointercancel'].forEach((type) =>
+    window.addEventListener(type, () => {
+      isDragging = false;
+    })
+  );
 });

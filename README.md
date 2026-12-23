@@ -14,7 +14,7 @@
 <img width="400" height="867" alt="AR-PORTAL Live Demonstration" src="https://github.com/user-attachments/assets/f9192ad2-8664-480c-a11b-723a6ad04495" />
 
 <p align="center">
-  <em>Point your camera at a <a href="https://raw.githack.com/AR-js-org/AR.js/master/data/images/HIRO.jpg">Hiro Marker</a> (or tap <strong>3D Sim Mode</strong>) to open a dimensional window into 4K 360° worlds—complete with a Three.js 3D Tesseract Cube that breaches across the portal threshold out into your physical room.</em>
+  <em>Point your camera at a <a href="https://raw.githack.com/AR-js-org/AR.js/master/data/images/HIRO.jpg">Hiro Marker</a> (or tap <strong>3D view</strong>) to open a dimensional window into 4K 360° worlds—complete with a Three.js 3D Tesseract Cube that breaches across the portal threshold out into your physical room.</em>
 </p>
 
 </div>
@@ -65,7 +65,7 @@ Key capabilities engineered into this codebase:
 ### Option B — Instant 3D Simulated Mode (No Physical Marker Required)
 
 1. Open **[https://roymootsana.art/ar-portal/](https://roymootsana.art/ar-portal/)** on any phone, tablet, or desktop browser.
-2. Tap **`3D Sim Mode`** in the top-right HUD bar.
+2. Tap **`3D view`** in the top-right HUD bar (it opens by itself when there is no camera).
 3. The portal locks directly into your 3D viewport (`z = -2.15m`)—drag anywhere on screen to orbit the doorway and watch the 3D Cube breach in and out of the depth-masked portal frame in real time.
 
 ---
@@ -185,8 +185,8 @@ AR-PORTAL/
 
 | Control | Location | Action |
 | :--- | :--- | :--- |
-| **`3D Sim Mode`** | Top HUD Bar | Toggles markerless 3D simulation mode so you can orbit the portal and watch the In-Out Cube without a physical Hiro marker. |
-| **`Hiro Target`** | Top HUD Bar | Opens an on-screen modal displaying the high-contrast Hiro marker for second-device scanning. |
+| **`3D view`** | Top HUD Bar | Toggles markerless 3D simulation mode so you can orbit the portal and watch the In-Out Cube without a physical Hiro marker. |
+| **`Marker`** | Top HUD Bar | Opens an on-screen modal displaying the high-contrast Hiro marker for second-device scanning. |
 | **`In-Out Loop`** | Bottom Dock (Top Row) | Autonomous continuous excursion wave (`z = -2.20m ↔ +0.78m`) where the 3D Cube repeatedly breaches out of the portal into your room and dives back in. |
 | **`Breach Out (+Z)`** | Bottom Dock (Top Row) | Commands the 3D Tesseract Cube to fly out through the portal doorway and stay hovering in real-world AR space (`z = +0.72m`). |
 | **`Recall In (-Z)`** | Bottom Dock (Top Row) | Recalls the 3D Tesseract Cube back inside the virtual portal corridor (`z = -1.75m`). |
