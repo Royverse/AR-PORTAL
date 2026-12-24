@@ -3,25 +3,26 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#030712">
-  <title>AR PORTAL | Spatial WebAR Portal &amp; 3D In-Out Cube</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1426">
+  <title>AR Portal</title>
+  <meta name="description" content="A doorway that opens onto a 360° world. Step through it on screen, or stand it on your own floor in AR and walk through.">
   <link rel="icon" href="./assets/icons/favicon.ico" sizes="48x48">
   <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
   <script src="./assets/icons/sig-favicon.js?v=28de3e4442" data-sig-motif="portal" data-sig-accent="#06B6D4" defer></script>
-  <link rel="stylesheet" href="./css/portal.css">
-  <!-- A-Frame 1.5.0 -->
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-  <!-- AR.js for A-Frame -->
-  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.8/aframe/build/aframe-ar.js"></script>
+  <link rel="preload" href="./assets/worlds/solarpunk-sanctuary.jpg" as="image" crossorigin="anonymous">
+  <link rel="stylesheet" href="./css/stage.css">
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" } }
+  </script>
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "AR Portal",
-    "description": "Spatial WebAR Portal and 3D In-Out Excursion Cube running live in mobile and desktop browsers.",
+    "description": "A doorway that opens onto a 360° world, in the browser and in AR.",
     "applicationCategory": "MultimediaApplication",
     "author": {
       "@type": "Person",
@@ -32,7 +33,7 @@
   </script>
 </head>
 
-<body>
+<body data-state="outside">
 
     <!-- High-Touch Ecosystem Preloader (Apple-grade smooth entrance & dismiss) -->
     <style id="app-preloader-styles">
@@ -196,7 +197,7 @@
         </div>
         <div class="preloader-text-group">
           <h1 class="preloader-title">AR PORTAL</h1>
-          <p class="preloader-subtitle">Spatial WebAR Dimensional Gateway</p>
+          <p class="preloader-subtitle">A doorway to somewhere else</p>
         </div>
         <div class="preloader-meter-bar">
           <div class="preloader-meter-fill"></div>
@@ -217,300 +218,70 @@
             else if (p) p.style.display = 'none';
           }, 750);
         }
-        if (document.readyState === 'complete') {
-          setTimeout(dismiss, 450);
-        } else {
-          window.addEventListener('load', function() {
-            setTimeout(dismiss, 450);
-          });
-        }
-        setTimeout(dismiss, 3500);
+        // the stage says when the first world has arrived
+        window.addEventListener('portal-ready', function() { setTimeout(dismiss, 250); });
+        setTimeout(dismiss, 4500);
         p.addEventListener('click', dismiss);
         p.addEventListener('touchend', dismiss, { passive: true });
       })();
     </script>
 
-  <!-- Top Navigation & Status Bar -->
-  <header id="hud-top">
-    <div class="brand-pill">
-      <div class="brand-icon"></div>
-      <span class="brand-name">AR PORTAL</span>
+  <canvas id="stage" aria-label="A doorway standing in a quiet room at dusk. Through it, another world."></canvas>
+
+  <header class="top">
+    <div class="title">
+      <h1>AR Portal</h1>
+      <p>Look through the door, then step through it.</p>
     </div>
-
-    <div class="top-actions">
-      <div id="tracking-pill" class="status-pill">
-        <span class="status-dot"></span>
-        <span id="tracking-text">Searching</span>
-      </div>
-
-      <button id="btn-sim-mode" class="action-btn" onclick="window.toggleSimulationMode()" title="View the portal in 3D, without a camera" aria-label="3D view">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-          <line x1="12" y1="22.08" x2="12" y2="12"/>
-        </svg>
-        <span>3D view</span>
-      </button>
-
-      <button id="btn-marker-modal" class="action-btn" onclick="window.toggleMarkerModal(true)" title="Show the Hiro marker" aria-label="Marker">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <circle cx="12" cy="12" r="10"/>
-          <circle cx="12" cy="12" r="6"/>
-          <circle cx="12" cy="12" r="2"/>
-        </svg>
-        <span>Marker</span>
-      </button>
-
-      <button id="btn-help-modal" class="action-btn" onclick="window.toggleHelpModal(true)" title="Quick Help &amp; Spatial Controls" aria-label="Help">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-        <span>Help</span>
-      </button>
-    </div>
+    <button id="open-ar" class="ghost" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2"/><path d="M9.5 17V8.5h5V17"/></svg>
+      <span>In your room</span>
+    </button>
   </header>
 
-  <!-- Bottom Floating Spatial Dock -->
-  <nav id="hud-bottom" aria-label="Portal Controls">
-    <!-- Shown after a few seconds without a marker, or when there is no camera (js/portal-engine.js) -->
-    <div id="ar-hint" class="ar-hint" role="status" hidden>
-      <p id="ar-hint-text"></p>
-      <div id="ar-hint-actions" class="modal-actions">
-        <button class="btn-secondary" onclick="window.toggleMarkerModal(true)">Show marker</button>
-        <button class="btn-primary" onclick="window.setSimulationMode(true)">View in 3D</button>
-      </div>
+  <p id="hint" class="hint" role="status" aria-live="polite"></p>
+
+  <nav class="dock" aria-label="Portal">
+    <div class="worlds" role="group" aria-label="World beyond the door">
+      <button type="button" data-world="0" aria-pressed="true"><i style="--c:#ffb05a"></i>Eden</button>
+      <button type="button" data-world="1" aria-pressed="false"><i style="--c:#dbe6f7"></i>Lunar</button>
+      <button type="button" data-world="2" aria-pressed="false"><i style="--c:#46b4ff"></i>Nexus</button>
     </div>
-
-    <div id="telemetry-chip" class="telemetry-chip">
-      <span class="telemetry-dot"></span>
-      <span id="cube-telemetry">Portal (-1.8m)</span>
-    </div>
-
-    <div class="spatial-dock">
-      <!-- 4K Nano Banana Spatial Worlds -->
-      <div class="dock-segment world-segment">
-        <button class="dock-tab active" data-world="0" title="Cyber Nexus: Holographic Rotunda" aria-label="Cyber Nexus World">
-          <span>Nexus</span>
-        </button>
-        <button class="dock-tab" data-world="1" title="Lunar Outpost: Surface Crater" aria-label="Lunar Outpost World">
-          <span>Lunar</span>
-        </button>
-        <button class="dock-tab" data-world="2" title="Solarpunk Sanctuary: Bioluminescent Lake" aria-label="Solarpunk Sanctuary World">
-          <span>Eden</span>
-        </button>
-      </div>
-
-      <div class="dock-divider" role="separator"></div>
-
-      <!-- 3D Excursion Cube Trajectory -->
-      <div class="dock-segment cube-segment">
-        <button class="dock-tab cube-btn active" data-mode="loop" title="In-Out Continuous Excursion Loop" aria-label="Excursion Loop Mode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <polyline points="23 4 23 10 17 10"/>
-            <polyline points="1 20 1 14 7 14"/>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-          </svg>
-          <span>Loop</span>
-        </button>
-        <button class="dock-tab cube-btn" data-mode="out" title="Breach Out into Real-World 3D Space (+Z)" aria-label="Breach Out Mode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <line x1="12" y1="19" x2="12" y2="5"/>
-            <polyline points="5 12 12 5 19 12"/>
-          </svg>
-          <span>Breach</span>
-        </button>
-        <button class="dock-tab cube-btn" data-mode="in" title="Recall Deep Inside Portal (-Z)" aria-label="Recall Mode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <polyline points="19 12 12 19 5 12"/>
-          </svg>
-          <span>Recall</span>
-        </button>
-      </div>
-    </div>
+    <button id="step" class="primary" type="button" aria-label="Step through the door">
+      <span>Step through</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    </button>
   </nav>
 
-  <!-- Hiro Target Modal -->
-  <div id="marker-modal" class="modal-backdrop" onclick="if(event.target === this) window.toggleMarkerModal(false)">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3 class="modal-title">Hiro marker</h3>
-        <button class="modal-close-btn" onclick="window.toggleMarkerModal(false)" aria-label="Close modal">&times;</button>
-      </div>
-      <p class="modal-description">The portal stands on this marker. Print it or open it on another screen, then point your camera at it. Without one, use <strong>View in 3D</strong>.</p>
-      <div class="hiro-preview">
-        <img src="./assets/hiro-marker.jpg" alt="Hiro AR Marker Target">
-      </div>
-      <div class="modal-actions">
-        <a href="./assets/hiro-marker.jpg" target="_blank" class="btn-secondary" download="hiro-marker.jpg">Download</a>
-        <button class="btn-secondary" onclick="window.toggleMarkerModal(false); window.setSimulationMode(true)">View in 3D</button>
-        <button class="btn-primary" onclick="window.toggleMarkerModal(false)">Done</button>
-      </div>
+  <div id="ar-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ar-title" hidden>
+    <div class="card">
+      <h2 id="ar-title">See it in your room</h2>
+      <section class="xr-yes">
+        <p>The door stands on your floor at full size. Walk through it, then turn round to see your room through the doorway.</p>
+        <button id="start-ar" class="primary" type="button"><span>Start AR</span></button>
+      </section>
+      <section class="xr-no">
+        <p>Open this page in Chrome on an Android phone and the door stands on your floor at full size, for you to walk through.</p>
+      </section>
+      <section>
+        <h3>With a printed marker</h3>
+        <p>On any phone with a camera, the portal stands on a Hiro marker printed on paper or shown on another screen.</p>
+        <div class="row">
+          <a class="ghost" href="./marker.html">Open marker view</a>
+          <a class="ghost" href="./assets/hiro-marker.jpg" download="hiro-marker.jpg">Get the marker</a>
+        </div>
+      </section>
+      <button class="close" type="button" data-close aria-label="Close">&times;</button>
     </div>
   </div>
 
-  <!-- Help & Gestures Modal -->
-  <div id="help-modal" class="modal-backdrop" onclick="if(event.target === this) window.toggleHelpModal(false)">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3 class="modal-title">Spatial Controls</h3>
-        <button class="modal-close-btn" onclick="window.toggleHelpModal(false)" aria-label="Close modal">&times;</button>
-      </div>
-      <ul class="guide-list">
-        <li class="guide-item">
-          <span class="guide-badge">1</span>
-          <span><strong>Move around marker:</strong> Move your phone around the target to view the sides and gold back-plate of the stationary 3D cube.</span>
-        </li>
-        <li class="guide-item">
-          <span class="guide-badge">2</span>
-          <span><strong>Drag on screen:</strong> Swipe with one finger to orbit 360° around the portal with the camera or in the 3D view. Double-tap to reset view.</span>
-        </li>
-        <li class="guide-item">
-          <span class="guide-badge">3</span>
-          <span><strong>Step inside:</strong> Walk forward into the portal doorway to immerse yourself inside the 360° panoramic world.</span>
-        </li>
-      </ul>
-      <div class="modal-actions">
-        <button class="btn-primary" onclick="window.toggleHelpModal(false)">Got It</button>
-      </div>
-    </div>
+  <div id="xr-overlay" class="xr-overlay" hidden>
+    <p id="xr-status"></p>
+    <button id="xr-exit" class="ghost" type="button">Leave AR</button>
   </div>
 
-  <!-- Minimal Loading Screen -->
-  <div id="loading-overlay">
-    <div class="minimal-spinner"></div>
-    <span class="loading-text">Loading Spatial Portal</span>
-  </div>
-
-  <!-- High-Definition WebAR Scene (Fast 60fps Zero-Lag Mono CV Detector + High-Res 1280x960 Display) -->
-  <a-scene embedded
-    arjs="sourceType: webcam; canvasWidth: 640; canvasHeight: 480; sourceWidth: 1280; sourceHeight: 960; displayWidth: 1280; displayHeight: 960; facingMode: environment; debugUIEnabled: false; trackingMethod: best; detectionMode: mono; patternRatio: 0.5; maxDetectionRate: 60;"
-    vr-mode-ui="enabled: false"
-    renderer="antialias: true; colorManagement: true; precision: high; logarithmicDepthBuffer: true">
-
-    <!-- Preload 4096x2048 Power-of-Two Nano Banana Panoramic Canvases -->
-    <a-assets timeout="15000">
-      <img id="canvas-cyber-nexus" src="./assets/worlds/cyber-nexus.jpg" crossorigin="anonymous">
-      <img id="canvas-lunar-observatory" src="./assets/worlds/lunar-observatory.jpg" crossorigin="anonymous">
-      <img id="canvas-solarpunk-sanctuary" src="./assets/worlds/solarpunk-sanctuary.jpg" crossorigin="anonymous">
-    </a-assets>
-
-    <!-- Zero-Lag Hiro Fiducial Detector (smooth="false" eliminates camera-space rubber-banding so World-Space IMU + 1€ Filter pins the portal in 3D space) -->
-    <a-marker preset="hiro" minConfidence="0.18" smooth="false" id="hiro-marker"></a-marker>
-
-    <!-- World-Space Stabilized & Sticky-Latched Portal Anchor -->
-    <a-entity id="stabilized-portal-anchor" visible="false">
-      <!-- Portal Root with Three.js 6-Face In-Out Excursion Cube attached -->
-      <a-entity id="portal-root" position="0 0 0" rotation="0 0 0" portal-excursion-cube="mode: loop">
-
-        <!-- 1x1 3D Architectural Doorway Frame at z = +0.02 (in front of depth mask so all 4 sides & back of the doorway casing are visible when moving around it) -->
-        <a-entity id="portal-frame" position="0 0 0.02">
-          <!-- Outer Dark-Metallic Structural Pillars -->
-          <a-box position="-0.54 0 -0.02" width="0.08" height="1.16" depth="0.08"
-            material="color: #0f172a; metalness: 0.85; roughness: 0.25"></a-box>
-          <a-box position="0.54 0 -0.02" width="0.08" height="1.16" depth="0.08"
-            material="color: #0f172a; metalness: 0.85; roughness: 0.25"></a-box>
-          <a-box position="0 0.54 -0.02" width="1.16" height="0.08" depth="0.08"
-            material="color: #0f172a; metalness: 0.85; roughness: 0.25"></a-box>
-          <a-box position="0 -0.54 -0.02" width="1.16" height="0.08" depth="0.08"
-            material="color: #0f172a; metalness: 0.85; roughness: 0.25"></a-box>
-
-          <!-- Inner Emissive Energy Beams -->
-          <a-cylinder class="portal-beam" position="-0.5 0 0" radius="0.026" height="1.02"
-            material="color: #00e5ff; emissive: #0088cc; emissiveIntensity: 0.6; metalness: 0.9; roughness: 0.15">
-          </a-cylinder>
-          <a-cylinder class="portal-beam" position="0.5 0 0" radius="0.026" height="1.02"
-            material="color: #00e5ff; emissive: #0088cc; emissiveIntensity: 0.6; metalness: 0.9; roughness: 0.15">
-          </a-cylinder>
-          <a-cylinder class="portal-beam" position="0 0.5 0" radius="0.026" height="1.02" rotation="0 0 90"
-            material="color: #00e5ff; emissive: #0088cc; emissiveIntensity: 0.6; metalness: 0.9; roughness: 0.15">
-          </a-cylinder>
-          <a-cylinder class="portal-beam" position="0 -0.5 0" radius="0.026" height="1.02" rotation="0 0 90"
-            material="color: #00e5ff; emissive: #0088cc; emissiveIntensity: 0.6; metalness: 0.9; roughness: 0.15">
-          </a-cylinder>
-
-          <!-- Corner Energy Nodes -->
-          <a-sphere class="portal-corner" position="-0.5 0.5 0" radius="0.038"
-            material="color: #00e5ff; shader: flat; transparent: true; opacity: 0.65">
-          </a-sphere>
-          <a-sphere class="portal-corner" position="0.5 0.5 0" radius="0.038"
-            material="color: #00e5ff; shader: flat; transparent: true; opacity: 0.65">
-          </a-sphere>
-          <a-sphere class="portal-corner" position="-0.5 -0.5 0" radius="0.038"
-            material="color: #00e5ff; shader: flat; transparent: true; opacity: 0.65">
-          </a-sphere>
-          <a-sphere class="portal-corner" position="0.5 -0.5 0" radius="0.038"
-            material="color: #00e5ff; shader: flat; transparent: true; opacity: 0.65">
-          </a-sphere>
-        </a-entity>
-
-        <!-- PORTAL INSIDE VIEW (Active when camera steps through doorway: local z < 0) -->
-        <a-entity id="portal-inside" visible="false">
-          <!-- Depth-mask doorway cutout looking back out to real world -->
-          <a-plane position="0 0 0.001" width="1" height="1" rotation="0 180 0" depth-mask-material></a-plane>
-
-          <!-- Full 360° 4K Equirectangular Sphere -->
-          <a-sphere id="inside-sphere" radius="18" position="0 0 -0.1" segments-height="48" segments-width="96"
-            rotation="0 -90 0" material="src: #canvas-cyber-nexus; side: double; shader: flat">
-          </a-sphere>
-
-          <!-- Dynamic 3D Spatial Volume (Injected by js/worlds.js) -->
-          <a-entity id="inside-volume"></a-entity>
-        </a-entity>
-
-        <!-- PORTAL OUTSIDE VIEW (Active when looking into portal from outside: local z >= 0) -->
-        <a-entity id="portal-outside" visible="true">
-          <!-- 8th-Wall-Inspired Watertight 3D Hider Enclosure around the -Z Portal Interior:
-               Masks the z < 0 portal sky & corridor from all 360° side/back viewing angles EXCEPT through
-               the 1.0 x 1.0 doorway window at z = 0, while leaving the +Z real-world space (where the 3D
-               Excursion Cube breaches out to z = +0.62) 100% open and unoccluded from all sides and behind! -->
-          <a-entity id="hider-walls">
-            <!-- 4 Front Doorway Mask Walls at z = 0 surrounding the 1.0 x 1.0 portal window -->
-            <a-plane position="0 13.0 0" width="50" height="25" rotation="0 0 0" depth-mask-material></a-plane>
-            <a-plane position="0 -13.0 0" width="50" height="25" rotation="0 0 0" depth-mask-material></a-plane>
-            <a-plane position="-13.0 0 0" width="25" height="50" rotation="0 0 0" depth-mask-material></a-plane>
-            <a-plane position="13.0 0 0" width="25" height="50" rotation="0 0 0" depth-mask-material></a-plane>
-
-            <!-- 5 Perimeter Depth-Mask Walls enclosing the -Z Portal Interior (so orbiting >90° to look at the back of the breached-out cube never leaks the interior sky sphere) -->
-            <a-plane position="-25 0 -13" width="26" height="50" rotation="0 90 0" depth-mask-material></a-plane>
-            <a-plane position="25 0 -13" width="26" height="50" rotation="0 -90 0" depth-mask-material></a-plane>
-            <a-plane position="0 25 -13" width="50" height="26" rotation="90 0 0" depth-mask-material></a-plane>
-            <a-plane position="0 -25 -13" width="50" height="26" rotation="-90 0 0" depth-mask-material></a-plane>
-            <a-plane position="0 0 -26" width="50" height="50" rotation="0 0 0" depth-mask-material></a-plane>
-          </a-entity>
-
-          <!-- Deep Ambient Backdrop Shell for Extreme Side Angles -->
-          <a-sphere radius="24" position="0 0 -0.1" phi-start="180" phi-length="180" theta-start="0" theta-length="180"
-            material="color: #040814; side: back; shader: flat">
-          </a-sphere>
-
-          <!-- High-Density Focused Curved Panoramic Dome (concentrates 4096x2048 texels into the portal window for 3x sharper visual clarity) -->
-          <a-sphere id="outside-sphere" radius="11" position="0 0 -0.05" segments-height="48" segments-width="96"
-            phi-start="205" phi-length="130" theta-start="35" theta-length="110"
-            material="src: #canvas-cyber-nexus; side: back; shader: flat">
-          </a-sphere>
-
-          <!-- Dynamic 3D Spatial Volume (Injected by js/worlds.js) -->
-          <a-entity id="outside-volume"></a-entity>
-        </a-entity>
-
-      </a-entity>
-    </a-entity>
-
-    <!-- Camera + Simulated AR Stage Anchor (used when 3D Sim Mode is toggled on) -->
-    <a-entity camera look-controls="enabled: false">
-      <a-entity id="sim-portal-anchor" position="0 -0.05 -2.15" rotation="0 0 0" visible="false"></a-entity>
-    </a-entity>
-
-    <a-entity light="type: ambient; intensity: 0.7"></a-entity>
-    <a-entity light="type: directional; intensity: 0.95" position="1 2 2"></a-entity>
-  </a-scene>
-
-  <script src="./js/worlds.js"></script>
-  <script src="./js/portal-cube.js"></script>
-  <script src="./js/portal-engine.js"></script>
+  <noscript><p class="noscript">AR Portal needs JavaScript and WebGL.</p></noscript>
+  <script type="module" src="./js/stage.js"></script>
 </body>
 
 </html>
