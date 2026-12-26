@@ -266,15 +266,16 @@ mask.renderOrder = -100;
 portal.add(mask);
 
 // ---------------------------------------------------------------- the world beyond
+const PANO_W = 4096; // the panoramas are 4096 × 2048
 const panoMat = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: true,
-  uniforms: { ...panoU, uTint: uniformsShared.uTint },
+  uniforms: { ...panoU, uTint: uniformsShared.uTint, uTime: uniformsShared.uTime, uSharp: { value: 1 }, uTexel: { value: new THREE.Vector2(1 / PANO_W, 2 / PANO_W) } },
   vertexShader: /* glsl */ `
     varying vec3 vPos;
     void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform vec3 uTint;
+    uniform vec3 uTint; uniform float uSharp; uniform vec2 uTexel; uniform float uTime;
     varying vec3 vPos;
     ${PANO_GLSL}
     vec2 equirect(vec3 d) {
@@ -285,16 +286,39 @@ const panoMat = new THREE.ShaderMaterial({
       float uu = fwidth(u1) <= fwidth(u2) + 1e-6 ? u1 : u2 + 0.5; // the texture repeats, so 0.5..1.5 is fine
       return vec2(uu, asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5);
     }
+    // while no world is fading in, read only one panorama
+    vec3 at(vec2 uv) {
+      if (uMix < 0.001) return texture2D(uA, uv).rgb;
+      if (uMix > 0.999) return texture2D(uB, uv).rgb;
+      return mix(texture2D(uA, uv).rgb, texture2D(uB, uv).rgb, uMix);
+    }
+    float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec3 d = normalize(vPos);
       vec2 uv = equirect(d);
-      vec3 a = texture2D(uA, uv).rgb;
-      vec3 b = texture2D(uB, uv).rgb;
-      vec3 c = mix(a, b, uMix);
+      vec3 c = at(uv);
+      // Up close a 4096 px panorama is magnified two or three times on screen, so it reads soft.
+      // Where it is magnified, sharpen at the picture's own texel scale (contrast-adaptive, so edges
+      // don't ring); where it is shrunk (near the poles, through a far-off door) leave it alone.
+      vec2 tpp = fwidth(uv) / uTexel; // texels per screen pixel
+      float k = uSharp * (1.0 - smoothstep(0.7, 1.3, max(tpp.x, tpp.y)));
+      if (k > 0.001) {
+        vec3 n = at(uv + vec2(0.0, uTexel.y));
+        vec3 s = at(uv - vec2(0.0, uTexel.y));
+        vec3 e = at(uv + vec2(uTexel.x, 0.0));
+        vec3 w = at(uv - vec2(uTexel.x, 0.0));
+        vec3 mn = min(c, min(min(n, s), min(e, w)));
+        vec3 mx = max(c, max(max(n, s), max(e, w)));
+        vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0));
+        vec3 wt = -amp * (k * 0.12);
+        c = clamp((c + (n + s + e + w) * wt) / (1.0 + 4.0 * wt), 0.0, 1.0);
+      }
       // until the picture arrives, a soft glow of the world's colour
       vec3 wait = uTint * (0.25 + 0.35 * (1.0 - abs(d.y)));
       gl_FragColor = vec4(mix(wait, c, uReady), 1.0);
       #include <colorspace_fragment>
+      // a whisper of grain at screen scale, which the eye reads as fine detail
+      gl_FragColor.rgb += (grain(gl_FragCoord.xy + fract(uTime) * 97.0) - 0.5) * (2.5 / 255.0) * uReady;
     }`
 });
 const pano = new THREE.Mesh(new THREE.SphereGeometry(38, 96, 48), panoMat);
@@ -394,6 +418,94 @@ motes.renderOrder = 5;
 beyond.add(motes);
 beyondMats.push(moteMat);
 
+// Glints: a few hundred specks within arm's reach to a few metres, drawn hard-edged at one or two
+// pixels. The panorama is a picture at a distance; these are the sharp near things the eye lands on,
+// and they slide against it as you look round, so the world reads as having depth up close too.
+const GLINTS = 520;
+const glintGeo = new THREE.BufferGeometry();
+{
+  const seed = new Float32Array(GLINTS * 4);
+  for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+  glintGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(GLINTS * 3), 3));
+  glintGeo.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
+  glintGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+}
+const glintMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: uniformsShared.uTime,
+    uKind: moteMat.uniforms.uKind,
+    uFade: moteMat.uniforms.uFade,
+    uPx: moteMat.uniforms.uPx,
+    uCenter: { value: new THREE.Vector3(0, EYE, -1.9) }
+  },
+  vertexShader: /* glsl */ `
+    attribute vec4 seed;
+    uniform float uTime; uniform float uKind; uniform vec3 uCenter; uniform float uPx;
+    varying float vA; varying vec3 vCol; varying float vSize;
+    const float TAU = 6.283185307;
+    void main() {
+      // a shell round where the visitor stands once through, thickest close in
+      float ang = seed.x * TAU;
+      float r = 0.55 + pow(seed.y, 1.6) * 5.0;
+      float y = (seed.z - 0.5) * 2.6;
+      vec3 p; vec3 col; float tw;
+      if (uKind < 0.5) {
+        // Nexus: sparks sliding along the corridor
+        float z = mod(seed.z * 9.0 + uTime * (0.6 + seed.w * 1.4), 9.0);
+        p = vec3(cos(ang) * r * 0.8, sin(ang) * r * 0.55, -9.0 + z);
+        col = mix(vec3(0.55, 0.9, 1.0), vec3(0.95, 0.6, 1.0), step(0.85, seed.w));
+        tw = 0.55 + 0.45 * sin(uTime * (3.0 + seed.w * 4.0) + seed.x * 60.0);
+        vA = smoothstep(0.0, 1.5, z) * (1.0 - smoothstep(7.5, 9.0, z));
+      } else if (uKind < 1.5) {
+        // Lunar: specks of regolith hanging in the low sun
+        p = vec3(cos(ang) * r, -1.2 + seed.z * seed.z * 2.2, sin(ang) * r);
+        p.x += sin(uTime * 0.05 + seed.w * 20.0) * 0.12;
+        p.y += sin(uTime * 0.08 + seed.x * 30.0) * 0.04;
+        col = vec3(1.0, 0.98, 0.94);
+        tw = pow(0.5 + 0.5 * sin(uTime * (0.5 + seed.w * 0.8) + seed.z * 40.0), 4.0);
+        vA = 1.0;
+      } else {
+        // Eden: pollen turning slowly in the warm air
+        p = vec3(cos(ang) * r, y, sin(ang) * r);
+        p.y += mod(uTime * 0.03 * (0.4 + seed.w), 1.2) - 0.6;
+        p.x += sin(uTime * 0.21 + seed.w * 12.0) * 0.1;
+        p.z += cos(uTime * 0.17 + seed.y * 12.0) * 0.1;
+        col = mix(vec3(1.0, 0.93, 0.72), vec3(1.0, 0.8, 0.45), seed.w);
+        tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (0.9 + seed.w) + seed.x * 50.0), 3.0);
+        vA = 1.0;
+      }
+      p += uCenter;
+      p.z = min(p.z, -0.25 - seed.w * 0.3); // always on the world's side of the door
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float px = (0.0016 + seed.w * 0.0022) * uPx * projectionMatrix[1][1] * 0.5 / max(-mv.z, 0.01);
+      vSize = clamp(px, 1.5, 5.0);
+      gl_PointSize = vSize + 1.0;
+      // too close to stay sharp: let it go rather than blur
+      vA *= tw * smoothstep(0.3, 0.7, -mv.z) * (1.0 - smoothstep(4.5, 7.0, -mv.z));
+      vCol = col;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float uFade;
+    varying float vA; varying vec3 vCol; varying float vSize;
+    void main() {
+      // a hard disc, antialiased over one pixel
+      float r = length(gl_PointCoord * 2.0 - 1.0) * (vSize + 1.0) * 0.5;
+      float a = 1.0 - smoothstep(vSize * 0.5 - 0.5, vSize * 0.5 + 0.5, r);
+      if (a <= 0.0) discard;
+      gl_FragColor = vec4(vCol * a * vA * uFade * 0.9, 1.0);
+      #include <colorspace_fragment>
+    }`
+});
+const glints = new THREE.Points(glintGeo, glintMat);
+glints.frustumCulled = false;
+glints.renderOrder = 6;
+beyond.add(glints);
+beyondMats.push(glintMat);
+
 // Dust in the light that falls out of the door, on the room side.
 const DUST = 90;
 const dustGeo = new THREE.BufferGeometry();
@@ -488,7 +600,7 @@ function loadWorld(i) {
     loader.load(WORLDS[i].src, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = THREE.RepeatWrapping;
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       t.generateMipmaps = true;
       t.minFilter = THREE.LinearMipmapLinearFilter;
       resolve(t);
@@ -1105,7 +1217,7 @@ AR.check().then((ok) => {
 });
 
 // for the clip-maker and for tests
-window.portalStage = { stepThrough, selectWorld, get inside() { return rig.inside; }, get busy() { return !!rig.travel; } };
+window.portalStage = { stepThrough, selectWorld, get inside() { return rig.inside; }, get busy() { return !!rig.travel; }, holdResolution() { pace.hold = true; } };
 
 setView('outside');
 selectWorld(0, { sound: false });
@@ -1119,10 +1231,15 @@ function keepPace() {
   const now = performance.now();
   const ms = now - pace.last;
   pace.last = now;
-  if (now < 4000 || ms > 400 || renderer.xr.isPresenting) return; // still loading, the tab was away, or AR (the headset or phone sets its own size)
+  if (pace.hold || now < 4000 || ms > 400 || renderer.xr.isPresenting) return; // still loading, the tab was away, or AR (the headset or phone sets its own size)
   pace.ms += (ms - pace.ms) * 0.04;
   const pr = renderer.getPixelRatio();
-  if (pace.ms < 26 || now - pace.step < 2500 || pr <= PACE_FLOOR) return;
+  if (pace.ms < 26 || now - pace.step < 2500) return;
+  if (pr <= PACE_FLOOR) {
+    // at the floor already: the last thing to give up is the sharpening
+    if (panoMat.uniforms.uSharp.value > 0) { pace.step = now; pace.ms = 16; panoMat.uniforms.uSharp.value = 0; }
+    return;
+  }
   pace.step = now;
   pace.ms = 16;
   renderer.setPixelRatio(Math.max(PACE_FLOOR, pr * 0.8));
