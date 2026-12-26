@@ -1112,4 +1112,21 @@ selectWorld(0, { sound: false });
 UI.inviteTimer = setTimeout(() => {
   if (!rig.inside && !rig.travel && !renderer.xr.isPresenting) UI.say('Tap the doorway to step through it.', 4500);
 }, 9000);
-renderer.setAnimationLoop(frame);
+// Drop the resolution a step when frames stay slow, so a phone keeps up. It never goes back up, so it can't flicker.
+const PACE_FLOOR = window.devicePixelRatio >= 2 ? 1 : 0.75;
+const pace = { last: 0, step: 0, ms: 16 };
+function keepPace() {
+  const now = performance.now();
+  const ms = now - pace.last;
+  pace.last = now;
+  if (now < 4000 || ms > 400 || renderer.xr.isPresenting) return; // still loading, the tab was away, or AR (the headset or phone sets its own size)
+  pace.ms += (ms - pace.ms) * 0.04;
+  const pr = renderer.getPixelRatio();
+  if (pace.ms < 26 || now - pace.step < 2500 || pr <= PACE_FLOOR) return;
+  pace.step = now;
+  pace.ms = 16;
+  renderer.setPixelRatio(Math.max(PACE_FLOOR, pr * 0.8));
+  resize();
+}
+
+renderer.setAnimationLoop((t, xrFrame) => { keepPace(); frame(t, xrFrame); });
